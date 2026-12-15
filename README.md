@@ -153,17 +153,3 @@ trade-mall/
 
 ---
 
-## 五、与 JD 要求对照
-
-| JD 要求 | 项目实现 |
-|---|---|
-| 订单状态流转 | 显式状态机 + 条件更新 + 状态流水（`order/OrderStateMachine.java`） |
-| 库存防超卖 | Redis Lua + DB 条件更新 + 对账兜底（`stock/StockService.java`） |
-| 分布式事务/最终一致性 | 本地消息表 outbox（`outbox/`，事务内写消息、重试、死信） |
-| 幂等、防重 | Redis token + 幂等表 + 回调去重表 + 唯一索引（`docs/05`） |
-| 重试补偿 | 消息指数退避重试 + 关单回补 + 库存对账兜底 |
-| 对账 | 平台流水 vs 渠道账单，三类差异（`recon/ReconService.java`） |
-| 秒杀/大促 | 限流 + Redis 扣减 + 一人一单 + 异步削峰（`seckill/`） |
-| 限流降级熔断 | 滑动窗口限流注解 + 熔断器 + 营销降级 + 混沌演练（`limiter/`） |
-| 稳定性保障 | traceId 全链路日志 / actuator 监控 / 压测脚本 / 故障演练开关 |
-| 售后退款 | 退款状态机 + 原路退回 + 库存回补（`refund/`） |
