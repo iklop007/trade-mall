@@ -9,3 +9,6 @@ frontend/dist/
 .idea/
 .vscode/
 .DS_Store
+
+# 中间件运行时二进制（约 940MB，由 deploy/download-runtime.sh 从官方源下载）
+deploy/runtime/

@@ -25,6 +25,7 @@ mysql -uroot -proot < deploy/mysql/init/10_seata.sql       # Seata Server 全局
 
 ### 2. 启动中间件
 ```bash
+./deploy/download-runtime.sh       # 首次使用：下载 Nacos/Seata/RocketMQ 二进制到 deploy/runtime/（start-local.sh 缺失时也会自动触发）
 ./deploy/start-local.sh            # 无 docker：Nacos(8848) + Seata(8091) + RocketMQ(9876/10911)
 # 或有 docker：
 cd deploy && docker compose up -d  # mysql 多库 + redis + nacos + seata + rocketmq + dashboard
@@ -163,6 +164,7 @@ trade-mall/
 ├── scripts/load_test.py           # 秒杀压测脚本（打网关，防超卖验证）
 ├── deploy/
 │   ├── docker-compose.yml         # 有 docker 环境：mysql(8库)/redis/nacos/seata/rocketmq/dashboard
+│   ├── download-runtime.sh        # 下载中间件二进制到 deploy/runtime/（官方源 + Seata 安全补丁 jar）
 │   ├── start-local.sh             # 无 docker：自动下载二进制 + 启动 Nacos/Seata/RocketMQ
 │   ├── start-services.sh          # 一键构建 + 按依赖顺序启动 8 个服务（健康检查）
 │   ├── mysql/init/                # 00 建库 / 10 Seata Server 表

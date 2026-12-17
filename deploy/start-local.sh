@@ -28,6 +28,12 @@ stop() {
 
 [ "${1:-start}" = "stop" ] && { stop; exit 0; }
 
+# 二进制缺失时自动下载（也可手动先执行 ./download-runtime.sh）
+if [ ! -f "$NACOS_ZIP" ] || [ ! -f "$SEATA_TGZ" ] || [ ! -f "$ROCKETMQ_ZIP" ]; then
+  echo ">> 检测到中间件二进制缺失，开始下载..."
+  bash "$ROOT/download-runtime.sh"
+fi
+
 # ---------- 1. 解压 ----------
 [ -d "$NACOS_HOME" ] || { echo ">> 解压 Nacos..."; unzip -q "$NACOS_ZIP" -d "$RUNTIME"; }
 [ -d "$SEATA_HOME" ] || {
@@ -40,6 +46,11 @@ if [ ! -d "$ROCKETMQ_HOME" ]; then
   echo ">> 解压 RocketMQ...";
   [ -d "$RUNTIME/rocketmq-all-5.5.0-bin-release" ] || unzip -q "$ROCKETMQ_ZIP" -d "$RUNTIME";
   ln -sfn "$RUNTIME/rocketmq-all-5.5.0-bin-release" "$ROCKETMQ_HOME";
+fi
+
+# ---------- 1.5. Seata 安全补丁（覆盖内嵌 spring-webmvc 5.3.39 / tomcat-embed 9.0.83 的 CVE） ----------
+if [ -d "$SEATA_HOME/lib" ] && ls "$ROOT/runtime/seata-lib-patch/"*.jar >/dev/null 2>&1; then
+  cp "$ROOT/runtime/seata-lib-patch/"*.jar "$SEATA_HOME/lib/" && echo ">> Seata 安全补丁已应用"
 fi
 
 # ---------- 2. 降配 JVM（本机演示） ----------
