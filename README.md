@@ -56,44 +56,9 @@ mvn test    # 订单状态机 / 熔断器（tm-common、tm-trade）
 
 ## 二、系统架构
 
-```mermaid
-graph TB
-    subgraph 前端
-        UI[Vue3 + Element Plus 淘商城]
-    end
-    subgraph 接入层
-        GW[tm-gateway 8080<br/>Spring Cloud Gateway<br/>/api/** 路由 + traceId]
-    end
-    subgraph 微服务（DDD 四层，每服务独立库）
-        USER[tm-user<br/>用户]
-        PROD[tm-product<br/>商品目录]
-        INV[tm-inventory<br/>库存 TCC 资源<br/>Redis Lua + DB 条件更新 + 预占台账]
-        CART[tm-cart<br/>购物车]
-        MKT[tm-marketing<br/>券 TCC + 秒杀限流/扣减]
-        TRADE[tm-trade<br/>订单+履约+售后<br/>G1/G3/G4 全局事务 TM]
-        PAY[tm-payment<br/>支付+对账<br/>G2/G2b 全局事务 TM]
-    end
-    subgraph 基础设施
-        NACOS[Nacos 注册中心]
-        SEATA[Seata Server<br/>TCC 协调 + AT undo]
-        MQ[RocketMQ 5<br/>PAY_SUCCESS / ORDER_CLOSED / SECKILL_ORDER_CREATE]
-        DB[(MySQL 8<br/>7 库：唯一索引 + 条件更新 + undo_log + tcc_fence_log + shedlock)]
-        REDIS[(Redis<br/>Lua 原子脚本：库存/秒杀/限流)]
-    end
+![淘商城系统架构图](docs/images/architecture.png)
 
-    UI --> GW
-    GW --> USER & PROD & INV & CART & MKT & TRADE & PAY
-    TRADE -.Dubbo/TCC.-> INV & MKT & CART & PROD
-    PAY -.Dubbo/TCC.-> TRADE & INV & MKT
-    MKT --outbox--> MQ
-    TRADE --outbox--> MQ
-    PAY --outbox--> MQ
-    MQ --> TRADE & INV & MKT
-    TRADE & PAY -.@GlobalTransactional.-> SEATA
-    INV & MKT & TRADE & PAY --> DB
-    INV & MKT & TRADE --> REDIS
-    TRADE & PAY & MKT & INV --> NACOS
-```
+> 架构图源文件（矢量，可编辑）：`docs/images/architecture.svg`
 
 **核心设计决策**（详见 `docs/`）：
 
