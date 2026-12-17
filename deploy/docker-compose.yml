@@ -1,0 +1,97 @@
+# 淘商城微服务基础设施：
+#   mysql(8 个库) + redis + nacos + seata-server(DB 模式) + rocketmq(5.x) + rocketmq-dashboard
+# 启动：cd deploy && docker compose up -d
+# 注意：docker-entrypoint-initdb.d 仅在 mysql-data 卷为空时执行一次，改脚本需 docker compose down -v
+services:
+  mysql:
+    image: mysql:8.0.36
+    container_name: trademall-mysql
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_general_ci
+      - --default-time-zone=+08:00
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: trademall-redis
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+
+  nacos:
+    image: nacos/nacos-server:v2.4.3
+    container_name: trademall-nacos
+    environment:
+      MODE: standalone
+      NACOS_AUTH_ENABLE: "false"
+      JVM_XMS: 256m
+      JVM_XMX: 512m
+      JVM_XMN: 128m
+    ports:
+      - "8848:8848"
+      - "9848:9848"
+      - "9849:9849"
+
+  seata-server:
+    image: apache/seata-server:2.6.0
+    container_name: trademall-seata
+    depends_on:
+      mysql:
+        condition: service_healthy
+      nacos:
+        condition: service_started
+    environment:
+      STORE_MODE: db
+      # 宿主机 Java 进程通过 Nacos 中注册的地址连接（映射端口 8091）
+      SEATA_IP: "127.0.0.1"
+      SEATA_PORT: "8091"
+    ports:
+      - "8091:8091"
+    volumes:
+      - ./seata/resources/application.yml:/seata-server/resources/application.yml:ro
+
+  rocketmq-namesrv:
+    image: apache/rocketmq:5.5.0
+    container_name: trademall-rocketmq-namesrv
+    command: sh mqnamesrv
+    ports:
+      - "9876:9876"
+
+  rocketmq-broker:
+    image: apache/rocketmq:5.5.0
+    container_name: trademall-rocketmq-broker
+    depends_on:
+      - rocketmq-namesrv
+    environment:
+      NAMESRV_ADDR: "rocketmq-namesrv:9876"
+    command: sh mqbroker -n rocketmq-namesrv:9876 -c /home/rocketmq/broker.conf
+    ports:
+      - "10909:10909"
+      - "10911:10911"
+      - "10912:10912"
+    volumes:
+      - ./rocketmq/broker.conf:/home/rocketmq/broker.conf:ro
+
+  rocketmq-dashboard:
+    image: apacherocketmq/rocketmq-dashboard:2.1.0
+    container_name: trademall-rocketmq-dashboard
+    environment:
+      JAVA_OPTS: "-Drocketmq.namesrv.addr=rocketmq-namesrv:9876"
+    ports:
+      - "8180:8080"
+
+volumes:
+  mysql-data:

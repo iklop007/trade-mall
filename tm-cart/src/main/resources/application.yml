@@ -1,0 +1,67 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: tm-cart
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/tm_cart?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: root
+    hikari:
+      maximum-pool-size: 30
+      minimum-idle: 5
+      connection-timeout: 3000
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      database: 0
+      timeout: 3000ms
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:sql/schema.sql
+      encoding: UTF-8
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:8848
+
+dubbo:
+  application:
+    # Dubbo 3.3.7 metadata triple 生成类与 protobuf 版本不兼容（VerifyError），
+    # 本机联调降级为 local metadata（不影响 RPC 调用）
+    metadata-type: local
+    name: tm-cart
+    qos-enable: false
+  registry:
+    # Dubbo 与 Spring Cloud 分别注册到不同 group，避免网关 lb:// 轮询命中 Dubbo 实例（Invoker not found）
+    address: nacos://localhost:8848?group=DUBBO_GROUP
+  protocol:
+    name: tri
+    port: 20884
+  consumer:
+    check: false
+    retries: 0
+    timeout: 5000
+  provider:
+    timeout: 5000
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+  global-config:
+    banner: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{traceId}] %-5level %logger{30} - %msg%n"

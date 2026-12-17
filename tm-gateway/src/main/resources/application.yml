@@ -1,0 +1,95 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: tm-gateway
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:8848
+    gateway:
+      discovery:
+        locator:
+          enabled: false
+      globalcors:
+        add-to-simple-url-handler-mapping: true
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns: "*"
+            allowedMethods: "*"
+            allowedHeaders: "*"
+            allowCredentials: true
+      routes:
+        # ---- 管理端聚合（必须先于通用路由） ----
+        - id: trade-admin-overview
+          uri: lb://tm-trade
+          predicates:
+            - Path=/api/admin/overview
+        - id: trade-admin-outbox
+          uri: lb://tm-trade
+          predicates:
+            - Path=/api/admin/outbox/dead,/api/admin/outbox/*/requeue
+        - id: trade-admin-chaos
+          uri: lb://tm-trade
+          predicates:
+            - Path=/api/admin/chaos/status,/api/admin/chaos/reset,/api/admin/chaos/trade
+        - id: marketing-admin-seckill
+          uri: lb://tm-marketing
+          predicates:
+            - Path=/api/admin/seckill/**
+        - id: marketing-admin-chaos
+          uri: lb://tm-marketing
+          predicates:
+            - Path=/api/admin/chaos/coupon
+        - id: payment-admin-recon
+          uri: lb://tm-payment
+          predicates:
+            - Path=/api/admin/recon/**
+        - id: payment-admin-chaos
+          uri: lb://tm-payment
+          predicates:
+            - Path=/api/admin/chaos/payment
+        # ---- 业务路由 ----
+        - id: tm-product
+          uri: lb://tm-product
+          predicates:
+            - Path=/api/product/**
+        - id: tm-cart
+          uri: lb://tm-cart
+          predicates:
+            - Path=/api/cart/**
+        - id: tm-marketing-coupon
+          uri: lb://tm-marketing
+          predicates:
+            - Path=/api/coupon/**
+        - id: tm-marketing-seckill
+          uri: lb://tm-marketing
+          predicates:
+            - Path=/api/seckill/**
+        - id: tm-trade-order
+          uri: lb://tm-trade
+          predicates:
+            - Path=/api/order/**
+        - id: tm-trade-refund
+          uri: lb://tm-trade
+          predicates:
+            - Path=/api/refund/**
+        - id: tm-payment
+          uri: lb://tm-payment
+          predicates:
+            - Path=/api/payment/**
+        - id: tm-user
+          uri: lb://tm-user
+          predicates:
+            - Path=/api/user/**
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway,metrics
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{traceId}] %-5level %logger{30} - %msg%n"

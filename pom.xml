@@ -12,73 +12,149 @@
     </parent>
 
     <groupId>com.trademall</groupId>
-    <artifactId>trade-mall</artifactId>
+    <artifactId>trade-mall-parent</artifactId>
     <version>1.0.0</version>
-    <name>trade-mall</name>
-    <description>电商交易系统：购物车/订单/库存/营销优惠/支付/履约/售后/对账/秒杀</description>
+    <packaging>pom</packaging>
+    <name>trade-mall-parent</name>
+    <description>淘商城 · 电商交易系统（Spring Cloud Alibaba 微服务 + DDD + Dubbo + Seata TCC + RocketMQ）</description>
+
+    <modules>
+        <module>tm-common</module>
+        <module>tm-common-web</module>
+        <module>tm-common-mq</module>
+        <module>tm-api</module>
+        <module>tm-gateway</module>
+        <module>tm-user</module>
+        <module>tm-product</module>
+        <module>tm-inventory</module>
+        <module>tm-cart</module>
+        <module>tm-marketing</module>
+        <module>tm-trade</module>
+        <module>tm-payment</module>
+    </modules>
 
     <properties>
         <java.version>17</java.version>
+        <!-- Spring Cloud 2023.0.x（对应 Boot 3.2.x / Spring 6.1；2023.0.6 起构建在 Spring 6.2 上会
+             NoSuchMethodError(HttpHeaders.headerSet)，钉在 2023.0.3） -->
+        <spring-cloud.version>2023.0.3</spring-cloud.version>
+        <!-- 只引 nacos-discovery，不 import SCA BOM（避免其版本管理覆盖 seata/rocketmq/shedlock） -->
+        <sca.version>2023.0.3.4</sca.version>
+        <nacos-client.version>2.4.3</nacos-client.version>
+        <dubbo.version>3.3.6</dubbo.version>
+        <dubbo-filter-seata.version>3.3.1</dubbo-filter-seata.version>
+        <seata.version>2.6.0</seata.version>
+        <rocketmq-spring.version>2.3.6</rocketmq-spring.version>
+        <shedlock.version>5.16.0</shedlock.version>
         <mybatis-plus.version>3.5.5</mybatis-plus.version>
     </properties>
 
-    <dependencies>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-validation</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-aop</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-redis</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-actuator</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.baomidou</groupId>
-            <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
-            <version>${mybatis-plus.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>com.mysql</groupId>
-            <artifactId>mysql-connector-j</artifactId>
-            <scope>runtime</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.projectlombok</groupId>
-            <artifactId>lombok</artifactId>
-            <optional>true</optional>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-test</artifactId>
-            <scope>test</scope>
-        </dependency>
-    </dependencies>
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>${spring-cloud.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.alibaba.cloud</groupId>
+                <artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId>
+                <version>${sca.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.alibaba.nacos</groupId>
+                <artifactId>nacos-client</artifactId>
+                <version>${nacos-client.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.dubbo</groupId>
+                <artifactId>dubbo-spring-boot-starter</artifactId>
+                <version>${dubbo.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.dubbo.extensions</groupId>
+                <artifactId>dubbo-filter-seata</artifactId>
+                <version>${dubbo-filter-seata.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.seata</groupId>
+                <artifactId>seata-spring-boot-starter</artifactId>
+                <version>${seata.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.seata</groupId>
+                <artifactId>seata-tcc</artifactId>
+                <version>${seata.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.rocketmq</groupId>
+                <artifactId>rocketmq-spring-boot-starter</artifactId>
+                <version>${rocketmq-spring.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.javacrumbs.shedlock</groupId>
+                <artifactId>shedlock-spring</artifactId>
+                <version>${shedlock.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.javacrumbs.shedlock</groupId>
+                <artifactId>shedlock-provider-jdbc-template</artifactId>
+                <version>${shedlock.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+                <version>${mybatis-plus.version}</version>
+            </dependency>
+            <!-- 与 Dubbo 3.3.7 传递版本一致（seata-serializer-protobuf 会把 3.25.5 压进来导致
+                 tri metadata 生成类 VerifyError，这里统一钉回 4.35.0） -->
+            <dependency>
+                <groupId>com.google.protobuf</groupId>
+                <artifactId>protobuf-java</artifactId>
+                <version>4.35.0</version>
+            </dependency>
+            <!-- 内部模块 -->
+            <dependency>
+                <groupId>com.trademall</groupId>
+                <artifactId>tm-common</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.trademall</groupId>
+                <artifactId>tm-common-web</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.trademall</groupId>
+                <artifactId>tm-common-mq</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.trademall</groupId>
+                <artifactId>tm-api</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <build>
-        <plugins>
-            <plugin>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-maven-plugin</artifactId>
-                <configuration>
-                    <excludes>
-                        <exclude>
-                            <groupId>org.projectlombok</groupId>
-                            <artifactId>lombok</artifactId>
-                        </exclude>
-                    </excludes>
-                </configuration>
-            </plugin>
-        </plugins>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-maven-plugin</artifactId>
+                    <configuration>
+                        <excludes>
+                            <exclude>
+                                <groupId>org.projectlombok</groupId>
+                                <artifactId>lombok</artifactId>
+                            </exclude>
+                        </excludes>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
     </build>
 </project>

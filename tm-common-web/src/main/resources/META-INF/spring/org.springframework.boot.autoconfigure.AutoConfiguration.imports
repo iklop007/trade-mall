@@ -1,0 +1,5 @@
+com.trademall.common.web.config.WebCommonAutoConfiguration
+com.trademall.common.web.config.JacksonAutoConfiguration
+com.trademall.common.web.config.MybatisPlusAutoConfiguration
+com.trademall.common.web.config.ScheduleAutoConfiguration
+com.trademall.common.web.config.RateLimitAutoConfiguration

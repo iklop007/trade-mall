@@ -25,7 +25,6 @@ import urllib.request
 import urllib.error
 from collections import Counter
 
-BASE = "http://localhost:8080"
 
 
 def http_post(path, body=None, user_id=None):
@@ -45,10 +44,13 @@ def http_get(path):
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--base-url", default="http://localhost:8080", help="网关地址（微服务模式打网关）")
     parser.add_argument("--activity", type=int, default=1, help="秒杀活动ID")
     parser.add_argument("--users", type=int, default=200, help="模拟用户总数")
     parser.add_argument("--concurrency", type=int, default=50, help="并发线程数")
     args = parser.parse_args()
+    global BASE
+    BASE = args.base_url
 
     activity = http_get(f"/api/seckill/activity/{args.activity}")["data"]
     print(f"活动：{activity['name']}")

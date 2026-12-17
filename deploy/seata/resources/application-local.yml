@@ -1,0 +1,45 @@
+# Seata Server 2.6.0 本地运行配置（无 docker：直连本机 MySQL/Nacos）
+server:
+  port: 8091
+
+spring:
+  application:
+    name: seata-server
+  main:
+    # 官方默认：TC 的 HTTP 由 Netty 承担，不启动嵌入式 servlet 容器（lib 不含 tomcat）
+    web-application-type: none
+logging:
+  config: classpath:logback-spring.xml
+  file:
+    path: ${log.home:${user.home}/logs/seata}
+
+seata:
+  registry:
+    type: nacos
+    # 多网卡环境：只注册回环地址（否则客户端拿到虚拟网卡 IP 无法连接）
+    preferred-networks: 127.0.*
+    nacos:
+      application: seata-server
+      server-addr: 127.0.0.1:8848
+      group: SEATA_GROUP
+      namespace: ""
+      cluster: default
+  config:
+    type: file
+  store:
+    mode: db
+    db:
+      datasource: druid
+      db-type: mysql
+      driver-class-name: com.mysql.cj.jdbc.Driver
+      url: jdbc:mysql://127.0.0.1:3306/seata?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&rewriteBatchedStatements=true
+      user: root
+      password: root
+      min-conn: 5
+      max-conn: 30
+      max-wait: 5000
+      global-table: global_table
+      branch-table: branch_table
+      lock-table: lock_table
+      distributed-lock-table: distributed_lock
+      query-limit: 100

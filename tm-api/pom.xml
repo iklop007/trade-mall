@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.trademall</groupId>
+        <artifactId>trade-mall-parent</artifactId>
+        <version>1.0.0</version>
+    </parent>
+
+    <artifactId>tm-api</artifactId>
+    <name>tm-api</name>
+    <description>Dubbo 服务契约：RPC 接口 + TCC 接口 + DTO（服务间唯一共享层）</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.trademall</groupId>
+            <artifactId>tm-common</artifactId>
+        </dependency>
+        <!-- TCC 注解（@LocalTCC/@TwoPhaseBusinessAction/@BusinessActionContextParameter） -->
+        <dependency>
+            <groupId>org.apache.seata</groupId>
+            <artifactId>seata-tcc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+    </dependencies>
+</project>
